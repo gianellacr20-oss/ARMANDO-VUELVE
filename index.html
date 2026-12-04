@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>¿Vuelve Armando?</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bagel+Fat+One&family=Nunito:wght@500;700;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE: votación de grupo de amigos, exagerada y teatral, nunca cruel
+   IDEA: una cédula de votación oficial impresa con sello, pero el "Sí" está saboteado
+   PICTURE: la cédula grande con la arena de botones; el Sí huye por toda la cédula
+   COLOUR and TYPE: amarillo cédula, tinta negra, rojo sello; Bagel Fat One + Nunito
+   LAYOUT: una sola pieza centrada, pregunta arriba, arena abajo, contador al pie */
+:root{color-scheme:light dark;--bg:light-dark(#ffd60a,#17150d);--card:light-dark(#fffdf3,#26231a);--ink:light-dark(#141414,#f6f0d8);--soft:light-dark(#5b5640,#b8b092);--red:light-dark(#e5262b,#ff5a5f);--green:light-dark(#0f8a4b,#3ad183);--line:light-dark(#141414,#f6f0d8)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+button{font:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid var(--red);outline-offset:3px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.wrap{max-width:760px;margin:0 auto;padding:clamp(18px,4vw,48px) max(4vw,14px) 40px}
+.ballot{background:var(--card);border:3px solid var(--line);border-radius:22px;box-shadow:10px 10px 0 var(--line);position:relative;overflow:hidden}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 22px;border-bottom:3px dashed var(--line);font-weight:900;font-size:14px;flex-wrap:wrap}
+.stamp{color:var(--red);border:3px solid var(--red);border-radius:8px;padding:2px 10px;transform:rotate(-4deg);font-family:"Bagel Fat One",sans-serif;font-weight:400;font-size:15px}
+h1{font-family:"Bagel Fat One",sans-serif;font-weight:400;font-size:clamp(34px,7vw,56px);line-height:1.05;text-wrap:balance;margin:26px 22px 6px;text-align:center}
+.sub{text-align:center;color:var(--soft);margin:0 22px;font-weight:700}
+</style>
+<main class="wrap">
+<section class="ballot" id="ballot">
+  <div class="top"><span>Cédula oficial del grupo · Voto secreto (más o menos)</span><span class="stamp">Urgente</span></div>
+  <h1>¿Armando debe regresar al grupo?</h1>
+  <p class="sub">Marca tu opción con total libertad. Bueno, con casi total libertad.</p>
+
+<style>
+.arena{position:relative;height:clamp(300px,46vh,400px);margin:18px 18px 8px;border:3px dashed color-mix(in srgb,var(--line) 30%,transparent);border-radius:16px;touch-action:manipulation}
+.btn{position:absolute;border:3px solid var(--line);border-radius:999px;padding:14px 34px;font-weight:900;font-size:22px;min-height:56px;box-shadow:4px 4px 0 var(--line);white-space:nowrap;user-select:none;-webkit-user-select:none}
+.btn:active{transform:translate(2px,2px);box-shadow:2px 2px 0 var(--line)}
+#no{background:var(--green);color:#fff;left:22%;top:50%;translate:-50% -50%;transition:scale .3s,left .3s}
+#si{background:var(--red);color:#fff;left:72%;top:50%;translate:-50% -50%;transition:left .22s ease-out,top .22s ease-out,scale .2s}
+#si.tired{animation:wobble 1.2s infinite}
+@keyframes wobble{0%,100%{rotate:0deg}25%{rotate:-6deg}75%{rotate:6deg}}
+.taunt{position:absolute;left:50%;bottom:12px;translate:-50% 0;font-weight:900;text-align:center;width:90%;font-size:17px;color:var(--red);pointer-events:none;min-height:1.5em}
+.foot{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 22px 20px;font-weight:700;color:var(--soft);font-size:15px}
+.foot b{color:var(--ink)}
+.link{background:none;border:0;color:var(--ink);text-decoration:underline;font-weight:700;padding:10px 4px;min-height:44px}
+</style>
+  <div class="arena" id="arena">
+    <button class="btn" id="no" type="button">No</button>
+    <button class="btn" id="si" type="button">Sí</button>
+    <p class="taunt" id="taunt" aria-live="polite"></p>
+  </div>
+  <div class="foot">
+    <span>Intentos de presionar Sí: <b id="count">0</b></span>
+    <button class="link" id="reset" type="button">Empezar de nuevo</button>
+  </div>
+</section>
+</main>
+
+<style>
+.ov{position:fixed;inset:0;background:color-mix(in srgb,#000 55%,transparent);display:none;place-items:center;padding:16px;z-index:10}
+.ov.on{display:grid}
+.dlg{background:var(--card);border:3px solid var(--line);border-radius:20px;box-shadow:8px 8px 0 var(--line);max-width:460px;width:100%;padding:26px 22px 22px;text-align:center;animation:pop .25s ease-out}
+@keyframes pop{from{scale:.85;opacity:0}}
+.dlg h2{font-family:"Bagel Fat One",sans-serif;font-weight:400;font-size:clamp(26px,5vw,34px);line-height:1.1;margin:0 0 10px;text-wrap:balance}
+.dlg p{margin:0 0 18px;color:var(--soft);font-weight:700}
+.row{display:flex;gap:12px;justify-content:center;align-items:center;flex-wrap:wrap}
+.row .btn{position:static;translate:none}
+.mno{background:var(--green);color:#fff}
+.msi{background:var(--red);color:#fff;transition:font-size .2s}
+.bar{height:22px;border:3px solid var(--line);border-radius:999px;overflow:hidden;margin:4px 0 14px}
+.bar i{display:block;height:100%;width:0;background:var(--red);transition:width .25s}
+.win h2{color:var(--green)}
+.conf{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:11}
+.conf i{position:absolute;top:-20px;width:10px;height:16px;border-radius:2px;animation:fall linear forwards}
+@keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
+</style>
+<div class="ov" id="ov" role="dialog" aria-modal="true" aria-labelledby="dt"><div class="dlg" id="dlg"></div></div>
+<div class="conf" id="conf"></div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const arena=$('arena'),si=$('si'),no=$('no'),taunt=$('taunt'),countEl=$('count'),ov=$('ov'),dlg=$('dlg'),conf=$('conf');
+const TIRED_AT=10;
+let tries=0,tired=false,step=0,timer=null;
+
+const taunts=[
+  '¿Estás seguro?',
+  'Es amigo de Ralph, ¿ah?',
+  '¿Seguro? Es hombre.',
+  '¡Uy, casi! Muy lento.',
+  'El botón tiene más sentido común que tú.',
+  'Te recuerdo: es amigo de Ralph.',
+  '¿Seguro seguro? Es hombre, ah.',
+  'El grupo está viendo esto.',
+  'Ni el botón quiere que vuelva.',
+  'Ok, el botón se cansó de correr...'
+];
+
+const steps=[
+  {t:'¿Estás seguro?',p:'Tómate un segundo. Respira. Mira el botón verde, qué bonito es.',si:'Sí',no:'No, me equivoqué'},
+  {t:'Es amigo de Ralph',p:'Repito: amigo. De. Ralph. ¿Todavía quieres votar Sí?',si:'Sí',no:'Uy no, No'},
+  {t:'¿Seguro? Es hombre',p:'Lo pensaste bien, ¿no? Es hombre. Ya sabes cómo es.',si:'sí...',no:'Tienes razón, No'},
+  {t:'¿Seguro, seguro, seguro?',p:'Piensa en la paz que el grupo ha tenido estas semanas.',si:'Sí...',no:'Ya, mejor No'},
+  {t:'¿Lo consultaste con tu almohada?',p:'Las decisiones importantes se consultan con la almohada. Y con tu mamá.',si:'sí',no:'Mejor No'},
+  {t:'Letra pequeña',p:'Al votar Sí aceptas pagar la próxima ronda para todo el grupo, incluido Armando.',si:'acepto',no:'¡Ni loco! No'},
+  {t:'Último aviso',p:'Si vuelve, vuelven también los audios de 7 minutos que empiezan con "ya, rapidito nomás".',si:'sí',no:'NO, por favor'}
+];
+
+function bump(){
+  tries++;countEl.textContent=tries;
+  no.style.scale=Math.min(1+tries*0.09,1.7);
+  no.style.left=Math.max(22-tries*0.5,18)+'%';
+}
+
+function flee(){
+  if(tired)return;
+  bump();
+  taunt.textContent=taunts[Math.min(tries-1,taunts.length-1)];
+  if(tries>=TIRED_AT){
+    tired=true;si.classList.add('tired');si.textContent='Sí (ya me cansé)';
+    si.style.left='72%';si.style.top='50%';
+    return;
+  }
+  const a=arena.getBoundingClientRect(),b=si.getBoundingClientRect();
+  const hw=b.width/2+8,hh=b.height/2+8;
+  const cx=b.left-a.left+b.width/2,cy=b.top-a.top+b.height/2;
+  let x,y,n=0;
+  do{
+    x=hw+Math.random()*Math.max(a.width-2*hw,1);
+    y=hh+Math.random()*Math.max(a.height-2*hh-40,1);
+    n++;
+  }while(n<40&&(Math.hypot(x-cx,y-cy)<Math.min(a.width,a.height)*0.4||nearNo(x,y,a)));
+  si.style.left=x+'px';si.style.top=y+'px';
+}
+function nearNo(x,y,a){
+  const r=no.getBoundingClientRect();
+  const nx=r.left-a.left+r.width/2,ny=r.top-a.top+r.height/2;
+  return Math.abs(x-nx)<r.width/2+si.offsetWidth/2+10&&Math.abs(y-ny)<r.height/2+si.offsetHeight/2+10;
+}
+
+si.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse')flee()});
+si.addEventListener('pointerdown',e=>{if(!tired&&e.pointerType!=='mouse'){e.preventDefault();flee()}});
+si.addEventListener('click',e=>{
+  if(!tired){e.preventDefault();flee();return}
+  step=0;showStep();
+});
+no.addEventListener('click',win);
+$('reset').addEventListener('click',reset);
+
+function open(html){dlg.className='dlg';dlg.innerHTML=html;ov.classList.add('on');}
+function close(){ov.classList.remove('on');clearInterval(timer);}
+
+function showStep(){
+  if(step>=steps.length){processing();return}
+  const s=steps[step];
+  const siSize=Math.max(22-step*3.5,9);
+  const siBtn=`<button class="btn msi" id="msi" type="button" style="font-size:${siSize}px;padding:${Math.max(14-step*2,4)}px ${Math.max(34-step*5,10)}px;min-height:44px">${s.si}</button>`;
+  const noBtn=`<button class="btn mno" id="mno" type="button" style="font-size:${22+step*2}px">${s.no}</button>`;
+  open(`<h2 id="dt">${s.t}</h2><p>${s.p}</p><div class="row">${Math.random()<.5?siBtn+noBtn:noBtn+siBtn}</div>`);
+  $('mno').addEventListener('click',()=>{close();win()});
+  const m=$('msi');
+  let dodged=false;
+  const dodge=e=>{
+    if(step<2||dodged)return;
+    dodged=true;if(e.pointerType!=='mouse')e.preventDefault();
+    m.style.translate=`${(Math.random()<.5?-1:1)*(40+Math.random()*60)}px ${-20-Math.random()*30}px`;
+  };
+  m.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse')dodge(e)});
+  m.addEventListener('pointerdown',e=>{if(e.pointerType!=='mouse')dodge(e)});
+  m.addEventListener('click',()=>{step++;showStep()});
+  m.focus({preventScroll:true});
+}
+
+function processing(){
+  open(`<h2 id="dt">Procesando tu voto...</h2><p id="pm">Contando votos con mucho cuidado.</p><div class="bar"><i id="pb"></i></div><div class="row" id="pr"></div>`);
+  const msgs=['Contando votos con mucho cuidado.','Consultando al grupo...','Preguntándole a Ralph...','Leyendo mensajes de 2019...','Casi listo...'];
+  let p=0;
+  timer=setInterval(()=>{
+    p+=Math.random()*9+3;if(p>99)p=99;
+    $('pb').style.width=p+'%';
+    $('pm').textContent=msgs[Math.min(Math.floor(p/20),msgs.length-1)];
+    if(p>=99){
+      clearInterval(timer);
+      setTimeout(()=>{
+        dlg.querySelector('h2').textContent='Error 418: voto no válido';
+        $('pm').textContent='El servidor revisó tu voto y se negó rotundamente. Los votos "Sí" no se aceptan en este grupo.';
+        $('pr').innerHTML='<button class="btn mno" id="ok" type="button">Bueno, voto No</button>';
+        $('ok').addEventListener('click',()=>{close();win()});
+        $('ok').focus({preventScroll:true});
+      },900);
+    }
+  },260);
+}
+
+function win(){
+  open(`<h2 id="dt">¡Voto registrado!</h2><p>Decisión sabia y madura. Armando se queda afuera. El grupo te lo agradece${tries?`, aunque intentaste presionar Sí ${tries} ${tries===1?'vez':'veces'}. No le diremos a nadie`:''}.</p><div class="row"><button class="btn mno" id="again" type="button">Votar otra vez</button></div>`);
+  dlg.classList.add('win');
+  $('again').addEventListener('click',()=>{close();reset()});
+  $('again').focus({preventScroll:true});
+  confetti();
+}
+
+function confetti(){
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  const cols=['#e5262b','#0f8a4b','#ffd60a','#1f6feb','#ff8a00','#ffffff'];
+  conf.innerHTML=Array.from({length:90},()=>`<i style="left:${Math.random()*100}%;background:${cols[Math.floor(Math.random()*cols.length)]};animation-duration:${1.8+Math.random()*2}s;animation-delay:${Math.random()*.6}s"></i>`).join('');
+  setTimeout(()=>{conf.innerHTML=''},4800);
+}
+
+function reset(){
+  tries=0;tired=false;countEl.textContent='0';taunt.textContent='';
+  si.classList.remove('tired');si.textContent='Sí';si.style.left='72%';si.style.top='50%';
+  no.style.scale=1;no.style.left='22%';
+}
+
+ov.addEventListener('click',e=>{if(e.target===ov)close()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
+}
+</script>
+</body>
+</html>
